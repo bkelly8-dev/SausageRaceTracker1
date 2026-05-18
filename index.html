@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sausage Race Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f5;
+    --bg3: #eeeeee;
+    --text: #1a1a1a;
+    --text2: #666666;
+    --text3: #999999;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --success-bg: #f0fdf4;
+    --success-text: #15803d;
+    --success-border: #86efac;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --bg2: #242424;
+      --bg3: #2e2e2e;
+      --text: #f0f0f0;
+      --text2: #aaaaaa;
+      --text3: #666666;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --success-bg: #052e16;
+      --success-text: #86efac;
+      --success-border: #166534;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding: 16px; max-width: 760px; margin: 0 auto; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .app-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .app-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+  .reset-btn { font-size: 12px; padding: 6px 12px; border-radius: 99px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); }
+  .reset-btn:hover { background: var(--bg2); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg2); border-radius: var(--radius-md); padding: 10px 12px; }
+  .stat-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 600; color: var(--text); }
+
+  .week-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .wtab { font-size: 12px; padding: 5px 11px; border-radius: 99px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); transition: all 0.15s; }
+  .wtab:hover { background: var(--bg2); }
+  .wtab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .wtab.done { border-color: var(--success-border); color: var(--success-text); }
+  .wtab.active.done { background: var(--success-text); color: white; border-color: var(--success-text); }
+
+  .week-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1rem; }
+  .week-head { padding: 14px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .phase-pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+  .p-build  { background: #DBEAFE; color: #1E3A5F; }
+  .p-power  { background: #DCFCE7; color: #14532D; }
+  .p-simulate { background: #FEF3C7; color: #78350F; }
+  .p-taper  { background: #FFE4E6; color: #881337; }
+  .week-title-txt { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; min-width: 160px; }
+  .week-prog { font-size: 12px; color: var(--text2); }
+  .prog-bar-wrap { height: 4px; background: var(--bg3); }
+  .prog-bar { height: 100%; background: var(--success-text); transition: width 0.3s; }
+
+  .day-list { }
+  .day-row { display: grid; grid-template-columns: 46px 1fr auto; align-items: start; gap: 8px; padding: 10px 16px; border-bottom: 0.5px solid var(--border); }
+  .day-row:last-child { border-bottom: none; }
+  .day-row.completed { background: var(--success-bg); }
+  .day-row.rest-day { opacity: 0.5; }
+  .day-label { font-size: 12px; font-weight: 600; color: var(--text2); padding-top: 2px; }
+  .day-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .day-detail { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  .sprint-log { margin-top: 8px; padding: 8px 10px; background: var(--bg2); border-radius: var(--radius-md); }
+  .sprint-log-title { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+  .sprint-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sprint-inputs input { width: 90px; font-size: 13px; padding: 5px 8px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg); color: var(--text); font-family: inherit; }
+  .sprint-inputs input:focus { outline: none; box-shadow: 0 0 0 2px #378ADD55; }
+  .sprint-chip { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 0.5px solid var(--border2); color: var(--text2); }
+
+  .note-toggle { font-size: 11px; color: var(--text3); background: none; border: none; padding: 0; margin-top: 5px; display: inline-flex; align-items: center; gap: 3px; }
+  .note-toggle:hover { color: var(--text); }
+  .note-area { margin-top: 6px; display: none; }
+  .note-area.open { display: block; }
+  .note-area textarea { width: 100%; font-size: 12px; padding: 7px 9px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); resize: vertical; min-height: 52px; font-family: inherit; line-height: 1.5; }
+  .note-area textarea:focus { outline: none; box-shadow: 0 0 0 2px #378ADD55; }
+
+  .check-btn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all 0.15s; color: var(--success-text); font-size: 15px; }
+  .check-btn:hover { border-color: var(--success-border); background: var(--success-bg); }
+  .check-btn.checked { background: var(--success-bg); border-color: var(--success-border); }
+
+  .coach-note { margin: 0 16px 14px; padding: 8px 12px; font-size: 12px; line-height: 1.6; border-left: 3px solid; border-radius: 0; }
+  .cn-build    { border-color: #378ADD; background: #DBEAFE; color: #1E3A5F; }
+  .cn-power    { border-color: #639922; background: #DCFCE7; color: #14532D; }
+  .cn-simulate { border-color: #BA7517; background: #FEF3C7; color: #78350F; }
+  .cn-taper    { border-color: #E24B4A; background: #FFE4E6; color: #881337; }
+
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    .day-row { grid-template-columns: 38px 1fr auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="app-title"><i class="ti ti-trophy" style="font-size:18px;vertical-align:-2px;margin-right:6px"></i>Sausage Race Tracker</div>
+    <div class="app-sub">9-week sprint program — Milwaukee Brewers</div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()"><i class="ti ti-refresh" style="font-size:13px;vertical-align:-1px;margin-right:4px"></i>Reset</button>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-label">Workouts done</div><div class="stat-val" id="stat-done">0</div></div>
+  <div class="stat"><div class="stat-label">Weeks complete</div><div class="stat-val" id="stat-weeks">0/9</div></div>
+  <div class="stat"><div class="stat-label">Days until race</div><div class="stat-val" id="stat-days">—</div></div>
+  <div class="stat"><div class="stat-label">Best sprint</div><div class="stat-val" id="stat-sprint">—</div></div>
+</div>
+
+<div class="week-tabs" id="week-tabs"></div>
+<div id="week-content"></div>
+
+<script>
+const WEEKS = [
+  {phase:"build",label:"Week 1",title:"Foundation sprint & mobility",days:[
+    {d:"Mon",v:"Sprint mechanics",n:"Drill work: A-skips, high knees, butt kicks — 3x20m each. Short 30m sprints x6 @ 70%. Partner times each rep."},
+    {d:"Tue",v:"Gym — lower body",n:"Squats 4x8, RDLs 3x10, walking lunges 3x12, calf raises 3x15. Both of you lift together."},
+    {d:"Wed",v:"Rest / walk",n:"Easy 20-min walk. Stretch hips, quads, hamstrings.",rest:true},
+    {d:"Thu",v:"Agility + core",n:"Ladder drills (in/out, lateral shuffle) 15 min. Plank series, dead bugs, pallof press 3x12."},
+    {d:"Fri",v:"Gym — upper + core",n:"Cable rows, push press, face pulls, single-arm carries. Core finisher: 3 rounds."},
+    {d:"Sat",v:"Outdoor sprints",n:"Warmup jog, then 8x40m @ 80%. Full rest between. You time him, give cues on posture."},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Focus this week is form over speed. No max efforts yet — just waking up the sprint patterns."},
+  {phase:"build",label:"Week 2",title:"Speed + strength base",days:[
+    {d:"Mon",v:"Acceleration work",n:"Drive phase drills — 3-point stance starts, 10m builds. 8x20m falling starts. You call 'go' each rep."},
+    {d:"Tue",v:"Gym — lower body",n:"Front squats 4x6, hip thrusts 4x10, step-ups 3x10 each leg, Nordic curls 3x6."},
+    {d:"Wed",v:"Rest / mobility",n:"Yoga flow or foam roll. 10 min hip flexor stretch sequence.",rest:true},
+    {d:"Thu",v:"Change of direction",n:"Cone drills: 5-10-5 shuttle, L-drill. 4 rounds each. Both partners run."},
+    {d:"Fri",v:"Gym — upper + posterior",n:"Trap bar deadlift 4x5, pull-ups 3xmax, single-leg RDL 3x8, rotational med ball slams 3x10."},
+    {d:"Sat",v:"40m–60m sprints",n:"10x40m @ 85%, rest 90 sec. Finish with 4x60m @ 80%. Track splits."},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Start logging sprint times on Saturdays. These become the baseline you'll measure progress against."},
+  {phase:"build",label:"Week 3",title:"Volume peak + top-end speed intro",days:[
+    {d:"Mon",v:"Flying 20s",n:"30m build-up into a 20m fly zone — max velocity through the fly. 6 reps, full rest. You mark the zone."},
+    {d:"Tue",v:"Gym — lower body",n:"Back squats 5x5 (heavier), RDLs 4x8, box jumps 4x5, sled push 3x20m if available."},
+    {d:"Wed",v:"Active recovery",n:"15-min bike or row at easy pace. Mobility work.",rest:true},
+    {d:"Thu",v:"Core + stability",n:"Heavy carries (farmer, suitcase, overhead), Copenhagen planks 3x8 each, rotational work."},
+    {d:"Fri",v:"Gym — full body",n:"Power clean or hang clean 4x4, goblet squat, push press, band pull-aparts."},
+    {d:"Sat",v:"Sprint test day",n:"After warmup: timed 60m sprint x3 (full rest). Record best time — this is your Week 1 benchmark.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"End of the build phase. Saturday sprints are short and fast to keep the nervous system sharp."},
+  {phase:"power",label:"Week 4",title:"Explosive power focus",days:[
+    {d:"Mon",v:"Block/stance starts",n:"Crouch starts, simulate tight corridor exits. 10x15m from dead stop. Max intent each rep."},
+    {d:"Tue",v:"Gym — lower power",n:"Trap bar jumps 4x5, Bulgarian split squats 4x8, banded hip thrusts 4x12, jump squats 3x8."},
+    {d:"Wed",v:"Rest",n:"",rest:true},
+    {d:"Thu",v:"Lateral speed + agility",n:"Lateral bounding 3x10, shuffle-to-sprint transitions x8, reactive cone drills with partner calling direction."},
+    {d:"Fri",v:"Gym — upper + core",n:"Push press 4x5, cable chops/lifts, single-arm rows, rotational pallof press."},
+    {d:"Sat",v:"Race simulation run",n:"Mark out ~120m (3rd base dugout to 1st base). 6 sprint reps at 90%+. Practice the curve near home plate.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Saturday starts to look like the actual race route. That curve around home plate is a real factor."},
+  {phase:"power",label:"Week 5",title:"Max velocity + strength peak",days:[
+    {d:"Mon",v:"Flying 30s",n:"40m run-in, 30m fly at absolute max. 5 reps. Long full rest (3–4 min). You track split times."},
+    {d:"Tue",v:"Gym — lower strength peak",n:"Back squats 5x3 (near max), RDLs 4x6, Nordic curls 4x6, single-leg box jump 3x5 each."},
+    {d:"Wed",v:"Active recovery",n:"Easy row or bike 20 min. Stretch and roll.",rest:true},
+    {d:"Thu",v:"Reactive agility",n:"Partner-cued sprint starts — you point a direction, he reacts and sprints 15m. 10 reps."},
+    {d:"Fri",v:"Gym — full body power",n:"Power cleans 5x3, push press 4x4, trap bar deadlift 3x5. Keep it heavy and crisp."},
+    {d:"Sat",v:"Full race simulation",n:"120m course, 8 reps at 95%+. Rest 2–3 min between. Peak sprint volume week.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Hardest week of the program. Expect soreness. Sleep and protein intake matter a lot this week."},
+  {phase:"power",label:"Week 6",title:"Power + costume prep begins",days:[
+    {d:"Mon",v:"Short max sprints",n:"8x20m @ 100% from crouch. All about first-step explosiveness. Rest fully between reps."},
+    {d:"Tue",v:"Gym — lower (moderate)",n:"Front squats 4x5, hip thrusts 3x10, step-ups 3x10 each, calf work."},
+    {d:"Wed",v:"Rest",n:"",rest:true},
+    {d:"Thu",v:"Overhead load drill",n:"Sprint 20m holding a light overhead weight (medicine ball, 8–10 lbs) to simulate costume top weight. 6 reps."},
+    {d:"Fri",v:"Gym — upper + carries",n:"Overhead carries, suitcase carries, push press. Core stability emphasis."},
+    {d:"Sat",v:"Costume sim + race run",n:"Run in bulky/restrictive gear (backpack, jacket) to start adapting. 6x100m reps.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"The overhead load drill is a sleeper hit. Running tall while managing top-heavy momentum is exactly what the suit demands."},
+  {phase:"simulate",label:"Week 7",title:"Race simulation — full costume feel",days:[
+    {d:"Mon",v:"Pure acceleration",n:"10x15m from dead stop. Maximum effort. Quality over quantity now."},
+    {d:"Tue",v:"Gym — lower (maintenance)",n:"Squats 3x5, RDLs 3x6, hip thrusts 3x10. Keeping the engine hot, not building."},
+    {d:"Wed",v:"Rest",n:"",rest:true},
+    {d:"Thu",v:"Visual obstruction drill",n:"Run with a hat pulled low or towel draped over shoulders. Simulates reduced sightlines in the costume."},
+    {d:"Fri",v:"Gym — light full body",n:"Movement quality and blood flow only. No heavy loading."},
+    {d:"Sat",v:"Dress rehearsal",n:"Full 120m race simulation. 5 reps at race pace. Use bulky costume/gear if available.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Mental reps matter here too. Visualize the dugout exit, the crowd, the curve — reduce as many unknowns as possible."},
+  {phase:"simulate",label:"Week 8",title:"Sharpening — speed stays, volume drops",days:[
+    {d:"Mon",v:"Explosive starts",n:"6x15m max effort starts. Short, sharp, done."},
+    {d:"Tue",v:"Gym — lower (light)",n:"Squat 3x4 at moderate weight, hip thrusts 3x8, jump squats 2x6. In and out in 40 min."},
+    {d:"Wed",v:"Rest",n:"",rest:true},
+    {d:"Thu",v:"Agility shakeout",n:"Ladder work and short reactive drills — 15 min only."},
+    {d:"Fri",v:"Rest",n:"",rest:true},
+    {d:"Sat",v:"Final tune-up",n:"3x60m at 90% — feel fast and controlled. Last hard workout. Trust the training.",sprint:true},
+    {d:"Sun",v:"Rest",n:"",rest:true}
+  ],note:"Volume drops hard this week. The work is done. Stay fresh, sleep well, eat well."},
+  {phase:"taper",label:"Week 9",title:"Race week taper",days:[
+    {d:"Mon",v:"Activation sprints",n:"4x20m at 85% — just waking the legs up. Nothing more."},
+    {d:"Tue",v:"Gym — minimal",n:"2–3 sets of squats, hip thrusts, push press at light weight. 25 min max."},
+    {d:"Wed",v:"Rest",n:"",rest:true},
+    {d:"Thu",v:"Walkthrough",n:"Light jog, dynamic warmup, 2x30m easy strides."},
+    {d:"Fri",v:"Rest",n:"Stay off your feet. Hydrate. Eat well. Sleep 8 hours.",rest:true},
+    {d:"Sat",v:"Race day!",n:"Dynamic warmup 20 min before. Short 2x15m bursts to prime. Then go be a sausage."},
+    {d:"Sun",v:"Celebrate",n:"You earned it.",rest:true}
+  ],note:"You cannot get fitter in the final week, only more rested. The taper IS the training."}
+];
+
+const STORE_KEY = 'sausage-tracker-v1';
+let state = {completed:{}, notes:{}, sprints:{}, currentWeek:0};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+  render();
+}
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function key(w,d) { return `${w}-${d}`; }
+
+function totalDone() {
+  return Object.values(state.completed).filter(Boolean).length;
+}
+
+function weeksDone() {
+  return WEEKS.filter((wk,wi) =>
+    wk.days.every((d,di) => d.rest || state.completed[key(wi,di)])
+  ).length;
+}
+
+function bestSprint() {
+  const all = Object.values(state.sprints).filter(v => v && parseFloat(v) > 0).map(parseFloat);
+  return all.length ? Math.min(...all).toFixed(2) : null;
+}
+
+function updateStats() {
+  document.getElementById('stat-done').textContent = totalDone();
+  document.getElementById('stat-weeks').textContent = weeksDone() + '/9';
+  const bs = bestSprint();
+  document.getElementById('stat-sprint').textContent = bs ? bs + 's' : '—';
+  const raceDate = new Date('2026-07-11');
+  const diff = Math.ceil((raceDate - new Date()) / 86400000);
+  document.getElementById('stat-days').textContent = diff > 0 ? diff : 'Race day!';
+}
+
+function renderTabs() {
+  const container = document.getElementById('week-tabs');
+  container.innerHTML = '';
+  WEEKS.forEach((wk, wi) => {
+    const done = wk.days.every((d,di) => d.rest || state.completed[key(wi,di)]);
+    const btn = document.createElement('button');
+    btn.className = 'wtab' + (wi === state.currentWeek ? ' active' : '') + (done ? ' done' : '');
+    btn.textContent = wk.label;
+    btn.onclick = () => { state.currentWeek = wi; save(); renderTabs(); renderWeek(); };
+    container.appendChild(btn);
+  });
+}
+
+function renderWeek() {
+  const wi = state.currentWeek;
+  const wk = WEEKS[wi];
+  const doneCount = wk.days.filter((d,di) => d.rest || state.completed[key(wi,di)]).length;
+  const pct = Math.round((doneCount / wk.days.length) * 100);
+
+  let html = `<div class="week-card">
+    <div class="week-head">
+      <span class="phase-pill p-${wk.phase}">${wk.phase.toUpperCase()}</span>
+      <span class="week-title-txt">${wk.title}</span>
+      <span class="week-prog">${doneCount}/${wk.days.length}</span>
+    </div>
+    <div class="prog-bar-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>
+    <div class="day-list">`;
+
+  wk.days.forEach((day, di) => {
+    const k = key(wi, di);
+    const done = !!state.completed[k];
+    const note = state.notes[k] || '';
+    const isRest = !!day.rest;
+
+    html += `<div class="day-row${done ? ' completed' : ''}${isRest ? ' rest-day' : ''}">
+      <div class="day-label">${day.d}</div>
+      <div>
+        <div class="day-name">${day.v}</div>
+        ${day.n ? `<div class="day-detail">${day.n}</div>` : ''}
+        ${day.sprint && !isRest ? `
+        <div class="sprint-log">
+          <div class="sprint-log-title"><i class="ti ti-stopwatch" style="font-size:13px"></i> Log sprint time (seconds)</div>
+          <div class="sprint-inputs">
+            <input type="number" step="0.01" min="0" placeholder="e.g. 14.5" value="${state.sprints[k] || ''}" oninput="logSprint(${wi},${di},this.value)">
+            <span>sec</span>
+            ${state.sprints[k] ? `<span class="sprint-chip"><i class="ti ti-check" style="font-size:11px"></i> ${parseFloat(state.sprints[k]).toFixed(2)}s</span>` : ''}
+          </div>
+        </div>` : ''}
+        ${!isRest ? `
+        <button class="note-toggle" onclick="toggleNote(${wi},${di})">
+          <i class="ti ti-notes" style="font-size:12px"></i> ${note ? 'Edit note' : 'Add note'}
+        </button>
+        <div class="note-area${note ? ' open' : ''}" id="note-area-${wi}-${di}">
+          <textarea placeholder="How did it go? Any PRs, notes, how you felt..." oninput="saveNote(${wi},${di},this.value)">${note}</textarea>
+        </div>` : ''}
+      </div>
+      ${!isRest ? `<button class="check-btn${done ? ' checked' : ''}" onclick="toggleDone(${wi},${di})" aria-label="${done ? 'Mark incomplete' : 'Mark complete'}">
+        ${done ? '<i class="ti ti-check"></i>' : ''}
+      </button>` : '<div style="width:28px"></div>'}
+    </div>`;
+  });
+
+  html += `</div>
+    <div class="coach-note cn-${wk.phase}"><strong>Coach's note:</strong> ${wk.note}</div>
+  </div>`;
+
+  document.getElementById('week-content').innerHTML = html;
+  updateStats();
+}
+
+function toggleDone(wi, di) {
+  const k = key(wi, di);
+  state.completed[k] = !state.completed[k];
+  save(); renderTabs(); renderWeek();
+}
+
+function saveNote(wi, di, val) {
+  state.notes[key(wi, di)] = val;
+  save();
+}
+
+function logSprint(wi, di, val) {
+  state.sprints[key(wi, di)] = val;
+  save(); updateStats();
+}
+
+function toggleNote(wi, di) {
+  const area = document.getElementById(`note-area-${wi}-${di}`);
+  area.classList.toggle('open');
+}
+
+function resetAll() {
+  if (confirm('Reset all progress? This cannot be undone.')) {
+    state = {completed:{}, notes:{}, sprints:{}, currentWeek:0};
+    save(); renderTabs(); renderWeek(); updateStats();
+  }
+}
+
+function render() { renderTabs(); renderWeek(); updateStats(); }
+load();
+</script>
+</body>
+</html>
